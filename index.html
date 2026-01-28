@@ -1,0 +1,936 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SRIS - Multi-Bank Onboarding Dashboard</title>
+  <script src="https://unpkg.com/react@18/umd/react.development.js" crossorigin></script>
+  <script src="https://unpkg.com/react-dom@18/umd/react-dom.development.js" crossorigin></script>
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif; background: #f3f4f6; color: #1f2937; font-size: 14px; }
+
+    .app { display: flex; min-height: 100vh; }
+
+    /* Sidebar */
+    .sidebar { width: 220px; background: #fff; border-right: 1px solid #e5e7eb; padding: 16px; display: flex; flex-direction: column; position: sticky; top: 0; height: 100vh; flex-shrink: 0; }
+    .sidebar-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; }
+    .sidebar-title { font-weight: 600; font-size: 14px; color: #374151; }
+    .add-filter-btn { color: #0d9488; font-size: 12px; font-weight: 500; cursor: pointer; margin-bottom: 16px; }
+    .add-filter-btn:hover { text-decoration: underline; }
+
+    .filter-group { margin-bottom: 16px; }
+    .filter-label { font-size: 11px; color: #6b7280; margin-bottom: 6px; display: block; }
+    .filter-label .req { color: #ef4444; }
+    .filter-select, .filter-input { width: 100%; padding: 8px 10px; border: 1px solid #d1d5db; border-radius: 6px; font-size: 12px; background: #fff; }
+    .filter-select:focus, .filter-input:focus { outline: none; border-color: #0d9488; }
+
+    .quick-filters { margin-top: 12px; padding-top: 12px; border-top: 1px solid #e5e7eb; }
+    .quick-filters-label { font-size: 11px; color: #9ca3af; margin-bottom: 8px; }
+    .quick-btns { display: flex; flex-wrap: wrap; gap: 6px; }
+    .quick-btn { padding: 4px 10px; font-size: 11px; border: none; border-radius: 4px; cursor: pointer; background: #f3f4f6; color: #4b5563; }
+    .quick-btn:hover { background: #e5e7eb; }
+    .quick-btn.active { background: #ccfbf1; color: #0d9488; }
+
+    .apply-btn { margin-top: auto; padding: 10px; background: #1f2937; color: #fff; border: none; border-radius: 6px; font-size: 12px; font-weight: 500; cursor: pointer; }
+    .apply-btn:hover { background: #111827; }
+
+    /* Main */
+    .main { flex: 1; display: flex; flex-direction: column; min-width: 0; }
+
+    /* Header */
+    .header { background: #fff; border-bottom: 1px solid #e5e7eb; padding: 16px 24px; position: sticky; top: 0; z-index: 10; }
+    .header-top { display: flex; align-items: center; justify-content: space-between; margin-bottom: 16px; }
+    .header-title { display: flex; align-items: center; gap: 10px; }
+    .header-title h1 { font-size: 18px; font-weight: 600; color: #111827; }
+    .star { color: #fbbf24; }
+    .badge { padding: 3px 10px; border-radius: 12px; font-size: 11px; font-weight: 500; }
+    .badge-teal { background: #ccfbf1; color: #0d9488; }
+    .badge-gray { background: #f3f4f6; color: #6b7280; }
+    .header-actions { display: flex; gap: 8px; }
+    .header-btn { padding: 6px 14px; font-size: 12px; border-radius: 6px; cursor: pointer; border: 1px solid #d1d5db; background: #fff; color: #374151; }
+    .header-btn:hover { background: #f9fafb; }
+    .header-btn.primary { background: #0d9488; color: #fff; border-color: #0d9488; }
+    .header-btn.primary:hover { background: #0f766e; }
+
+    /* Tabs */
+    .tabs { display: flex; gap: 4px; background: #f3f4f6; padding: 4px; border-radius: 8px; width: fit-content; }
+    .tab { padding: 8px 16px; font-size: 13px; font-weight: 500; border-radius: 6px; cursor: pointer; color: #6b7280; background: transparent; border: none; transition: all 0.15s; }
+    .tab:hover { color: #374151; }
+    .tab.active { background: #fff; color: #0d9488; box-shadow: 0 1px 2px rgba(0,0,0,0.05); }
+
+    /* Content */
+    .content { padding: 24px; flex: 1; overflow-x: auto; }
+
+    /* Section */
+    .section { margin-bottom: 32px; }
+    .section-header-l1 { font-size: 15px; font-weight: 600; color: #111827; margin-bottom: 16px; padding-bottom: 8px; border-bottom: 1px solid #e5e7eb; }
+    .section-header-l2 { font-size: 13px; font-weight: 600; color: #374151; margin: 20px 0 12px; }
+    .section-header-l3 { font-size: 11px; font-weight: 500; color: #6b7280; text-transform: uppercase; letter-spacing: 0.5px; margin: 16px 0 10px; }
+
+    /* Info Banner */
+    .info-banner { padding: 12px 16px; border-radius: 8px; margin-bottom: 20px; }
+    .info-banner.blue { background: #eff6ff; border: 1px solid #bfdbfe; }
+    .info-banner.orange { background: #fff7ed; border: 1px solid #fed7aa; }
+    .info-banner-title { font-size: 13px; font-weight: 600; margin-bottom: 4px; }
+    .info-banner.blue .info-banner-title { color: #1e40af; }
+    .info-banner.orange .info-banner-title { color: #c2410c; }
+    .info-banner-text { font-size: 11px; }
+    .info-banner.blue .info-banner-text { color: #3b82f6; }
+    .info-banner.orange .info-banner-text { color: #ea580c; }
+
+    /* Metric Card */
+    .metrics-grid { display: grid; gap: 12px; margin-bottom: 16px; }
+    .metrics-grid-7 { grid-template-columns: repeat(7, 1fr); }
+    .metrics-grid-4 { grid-template-columns: repeat(4, 1fr); }
+    .metrics-grid-3 { grid-template-columns: repeat(3, 1fr); }
+    .metrics-grid-2 { grid-template-columns: repeat(2, 1fr); }
+
+    .metric-card { background: #fff; border-radius: 8px; padding: 14px; min-width: 0; }
+    .metric-header { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 6px; }
+    .metric-title { font-size: 11px; font-weight: 500; color: #6b7280; line-height: 1.3; }
+    .metric-menu { color: #d1d5db; font-size: 12px; cursor: pointer; }
+    .metric-value { font-size: 26px; font-weight: 300; color: #111827; line-height: 1.2; }
+    .metric-value.small { font-size: 20px; }
+    .metric-delta { font-size: 11px; display: flex; align-items: center; gap: 4px; margin-top: 4px; }
+    .metric-delta.up { color: #059669; }
+    .metric-delta.down { color: #dc2626; }
+    .metric-subtitle { font-size: 10px; color: #9ca3af; margin-top: 4px; line-height: 1.3; }
+    .metric-sparkline { height: 32px; margin-top: 8px; display: flex; align-items: flex-end; gap: 2px; }
+    .spark-bar { flex: 1; background: linear-gradient(to top, #14b8a6, #5eead4); border-radius: 2px 2px 0 0; transition: opacity 0.2s; }
+    .spark-bar:hover { opacity: 0.7; }
+
+    .metric-card.highlight { ring: 2px; ring-color: #99f6e4; box-shadow: 0 0 0 2px #99f6e4; }
+
+    /* Big Number */
+    .big-number { background: #fff; border-radius: 8px; padding: 16px; }
+    .big-number-title { font-size: 11px; color: #6b7280; margin-bottom: 6px; }
+    .big-number-value { font-size: 28px; font-weight: 300; }
+    .big-number-value.teal { color: #0d9488; }
+    .big-number-value.red { color: #dc2626; }
+
+    /* Data Table */
+    .table-card { background: #fff; border-radius: 8px; padding: 16px; }
+    .table-card-title { font-size: 13px; font-weight: 500; color: #374151; margin-bottom: 12px; }
+    .data-table { width: 100%; border-collapse: collapse; }
+    .data-table th { padding: 8px 12px; text-align: left; font-size: 11px; font-weight: 500; color: #6b7280; border-bottom: 1px solid #e5e7eb; white-space: nowrap; }
+    .data-table th.right { text-align: right; }
+    .data-table td { padding: 8px 12px; font-size: 12px; color: #4b5563; border-bottom: 1px solid #f3f4f6; white-space: nowrap; }
+    .data-table td.right { text-align: right; }
+    .data-table td.bold { font-weight: 500; color: #111827; }
+    .data-table td.mono { font-family: 'SF Mono', 'Fira Code', monospace; font-size: 10px; color: #6b7280; }
+    .data-table tr:hover { background: #f9fafb; }
+    .data-table .bar-cell { width: 80px; }
+    .progress-bar { height: 6px; background: #e5e7eb; border-radius: 3px; overflow: hidden; }
+    .progress-bar-fill { height: 100%; background: #14b8a6; border-radius: 3px; }
+
+    /* Funnel Table */
+    .funnel-row td:last-child { width: 100px; }
+
+    /* Grid layouts */
+    .grid-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 16px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+
+    /* Filter badges */
+    .filter-badges { display: flex; align-items: center; gap: 12px; margin-bottom: 16px; }
+    .filter-badge-label { font-size: 11px; color: #6b7280; }
+
+    /* Note */
+    .note { font-size: 11px; color: #6b7280; font-style: italic; margin-top: 8px; }
+    .note-box { background: #f9fafb; border-radius: 6px; padding: 10px 12px; font-size: 11px; color: #4b5563; margin-top: 12px; }
+    .note-box strong { color: #374151; }
+
+    /* Footer */
+    .footer { background: #fff; border-top: 1px solid #e5e7eb; padding: 12px 24px; font-size: 11px; color: #9ca3af; }
+
+    /* Responsive */
+    @media (max-width: 1400px) {
+      .metrics-grid-7 { grid-template-columns: repeat(4, 1fr); }
+    }
+    @media (max-width: 1100px) {
+      .metrics-grid-7 { grid-template-columns: repeat(3, 1fr); }
+      .metrics-grid-4 { grid-template-columns: repeat(2, 1fr); }
+      .grid-3 { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <div id="root"></div>
+  <script type="text/babel">
+    const { useState } = React;
+
+    // ============ HELPER ============
+    const fmt = (n) => typeof n === 'number' ? n.toLocaleString() : n;
+    const genTrend = () => Array.from({ length: 7 }, () => 30 + Math.random() * 70);
+
+    // ============ PLATFORM DATA (from spec) ============
+    const platformL0a = [
+      { title: 'User Signups', value: '24.2k', delta: '+8.2%', trend: genTrend() },
+      { title: 'PAN Submitted', value: '20.0k', delta: '+6.1%', trend: genTrend() },
+      { title: 'Offer Shown', value: '14.2k', delta: '+4.3%', trend: genTrend() },
+      { title: 'Stage 2 Started', value: '8.5k', delta: '+5.7%', trend: genTrend() },
+      { title: 'Limit Approvals', value: '3.3k', delta: '+3.2%', trend: genTrend() },
+      { title: 'VKYC Success', value: '1.0k', delta: '+2.8%', trend: genTrend() },
+      { title: 'Cards Issued', value: '540', delta: '+4.1%', trend: genTrend() },
+    ];
+
+    const platformL0b = [
+      { title: 'Offer Shown Rate', value: '71.0%', subtitle: 'Offer Shown / PAN Submitted', trend: genTrend() },
+      { title: 'Application Start Rate', value: '59.9%', subtitle: 'Stage 2 / Offer Shown', trend: genTrend() },
+      { title: 'Limit Approval Rate', value: '38.6%', subtitle: 'Limit / Stage 2 (blended)', trend: genTrend() },
+    ];
+
+    const platformL0c = [
+      { title: 'Retry Attempts', value: '1,240', subtitle: 'Users who reached EXPLORE_OTHER_OFFERS_PAGE' },
+      { title: 'Retry Success', value: '380', subtitle: 'Got card after retry' },
+      { title: 'Retry Rate', value: '18.2%', subtitle: 'Attempts / (Multiple offers + rejected)' },
+      { title: 'Retry Success Rate', value: '30.6%', subtitle: 'Success / Attempts' },
+    ];
+
+    const l1_1_signupsBySource = [
+      { source: 'Organic', count: 9680, pct: '40.0%' },
+      { source: 'Referral', count: 7744, pct: '32.0%' },
+      { source: 'Paid', count: 4840, pct: '20.0%' },
+      { source: 'Other', count: 1936, pct: '8.0%' },
+    ];
+
+    const l1_2_panBySource = [
+      { source: 'Organic', count: 8000, rate: '82.6%' },
+      { source: 'Referral', count: 6400, rate: '82.6%' },
+      { source: 'Paid', count: 4000, rate: '82.6%' },
+      { source: 'Other', count: 1600, rate: '82.6%' },
+    ];
+
+    const l1_3_eligibleBankCount = [
+      { banks: '0 (Rejected)', count: 5800, pct: '29.0%' },
+      { banks: '1 bank', count: 7300, pct: '36.5%' },
+      { banks: '2 banks', count: 6900, pct: '34.5%' },
+    ];
+
+    const l1_3_eligibilityByBank = [
+      { bank: 'Federal', eligible: 11100, pct: '55.5%' },
+      { bank: 'BOB', eligible: 10000, pct: '50.0%' },
+    ];
+
+    const l1_3_rejectionReasons = [
+      { reason: 'EXPERIAN_PRE_ELIGIBILITY_CHECK', count: 2320, pct: '40.0%' },
+      { reason: 'AGE_CHECK', count: 1160, pct: '20.0%' },
+      { reason: 'EMPLOYMENT_STATUS_CHECK', count: 870, pct: '15.0%' },
+      { reason: 'ALL_BANKS_IN_COOL_OFF', count: 580, pct: '10.0%' },
+      { reason: 'NO_OFFER_FROM_ANY_BANK', count: 290, pct: '5.0%' },
+      { reason: 'Other', count: 580, pct: '10.0%' },
+    ];
+
+    const l1_4_byBankSelected = [
+      { bank: 'Federal', count: 5200, pct: '61.2%' },
+      { bank: 'BOB', count: 3300, pct: '38.8%' },
+    ];
+
+    const l1_4_offerMatrix = [
+      { combination: 'Federal only', shown: 4200, choseF: 3800, choseB: '—', dropoff: 400 },
+      { combination: 'BOB only', shown: 3100, choseF: '—', choseB: 2700, dropoff: 400 },
+      { combination: 'Federal + BOB', shown: 6900, choseF: 4100, choseB: 2000, dropoff: 800 },
+    ];
+
+    const l1_5_limitByBank = [
+      { bank: 'Federal', breRun: 4450, approvals: 2100, rejected: 2350, stepConv: '47.2%' },
+      { bank: 'BOB', breRun: 2750, approvals: 1180, rejected: 1570, stepConv: '42.9%' },
+    ];
+
+    const l1_6_vkycByBank = [
+      { bank: 'Federal', started: 1890, success: 680, stepConv: '36.0%' },
+      { bank: 'BOB', started: 980, success: 330, stepConv: '33.7%' },
+    ];
+
+    const l1_7_cardsByBank = [
+      { bank: 'Federal', stage2: 5200, cards: 340, conv7d: '5.2%', conv30d: '6.5%' },
+      { bank: 'BOB', stage2: 3300, cards: 200, conv7d: '4.8%', conv30d: '6.1%' },
+    ];
+
+    const l1_7_cardsBySource = [
+      { source: 'Organic', cards: 216, pct: '40.0%' },
+      { source: 'Referral', cards: 178, pct: '33.0%' },
+      { source: 'Paid', cards: 108, pct: '20.0%' },
+      { source: 'Other', cards: 38, pct: '7.0%' },
+    ];
+
+    const l1_8_cibilDistribution = [
+      { bucket: '<650', count: 2000, pct: '10.0%' },
+      { bucket: '650-700', count: 3000, pct: '15.0%' },
+      { bucket: '700-750', count: 5000, pct: '25.0%' },
+      { bucket: '750-800', count: 6000, pct: '30.0%' },
+      { bucket: '800+', count: 4000, pct: '20.0%' },
+    ];
+
+    const l2_1_waterfall = [
+      { stage: 'PAN Submitted', count: 20000, pct: '100.0%' },
+      { stage: 'Offer Shown', count: 14200, pct: '71.0%' },
+      { stage: 'Stage 2 Started', count: 8500, pct: '42.5%' },
+      { stage: 'Limit Approved', count: 3280, pct: '16.4%' },
+      { stage: 'VKYC Success', count: 1010, pct: '5.1%' },
+      { stage: 'Card Issued', count: 540, pct: '2.7%' },
+    ];
+
+    const l2_2_completionBySource = [
+      { source: 'Organic', conv7d: '2.1%', conv30d: '2.7%' },
+      { source: 'Referral', conv7d: '2.3%', conv30d: '2.8%' },
+      { source: 'Paid', conv7d: '2.0%', conv30d: '2.7%' },
+      { source: 'Other', conv7d: '1.9%', conv30d: '2.4%' },
+    ];
+
+    // ============ FEDERAL DATA ============
+    const federalL0a = [
+      { title: 'Stage 2 Entry', value: 5200, source: 'HANDOFF_COMPLETED' },
+      { title: 'EKYC Success', value: 4680, source: 'ADDITIONAL_PERSONAL_INFORMATION_*' },
+      { title: 'BRE Checks Run', value: 4450, source: 'BRE_CHECK' },
+      { title: 'Limit Approvals', value: 2100, source: 'CREDIT_LIMIT' },
+      { title: 'VKYC Started', value: 1890, source: 'VIDEO_KYC' },
+      { title: 'VKYC Success', value: 680, source: 'CIF_POLLING' },
+      { title: 'Cards Issued', value: 340, source: 'ONBOARDING_COMPLETED' },
+    ];
+
+    const federalL0b = [
+      { title: 'EKYC Success Rate', value: '90.0%', formula: 'EKYC Success / Stage 2 Entry', type: 'instant' },
+      { title: 'Limit Approval Rate', value: '47.2%', formula: 'Limit / BRE Checks', type: 'instant' },
+      { title: 'VKYC Completion Rate', value: '36.0%', formula: 'VKYC Success / VKYC Started', type: 'cohort' },
+      { title: 'End-to-End', value: '6.5%', formula: 'Cards / Stage 2 Entry', type: 'cohort' },
+    ];
+
+    const federalFunnel = [
+      { order: '01', stage: 'EKYC Screen Landed', state: 'FIRST_EKYC', count: 5200, pct: '100.0%' },
+      { order: '02', stage: 'EKYC Successful', state: 'ADDITIONAL_PERSONAL_INFORMATION_*', count: 4680, pct: '90.0%' },
+      { order: '03', stage: 'BRE Check Reached', state: 'BRE_CHECK', count: 4450, pct: '85.6%' },
+      { order: '04', stage: 'Credit Limit Approved', state: 'CREDIT_LIMIT', count: 2100, pct: '40.4%' },
+      { order: '05', stage: 'T&C Accepted', state: 'EMBOSS_NAME', count: 2000, pct: '38.5%' },
+      { order: '06', stage: 'Verification Reached', state: 'VIDEO_KYC / SELFIE_CHECK', count: 1890, pct: '36.3%' },
+      { order: '07', stage: 'Verification Successful', state: 'CIF_POLLING*', count: 680, pct: '13.1%' },
+      { order: '08', stage: 'Customer Created', state: 'CUSTOMER_REGISTRATION', count: 420, pct: '8.1%' },
+      { order: '09', stage: 'Card Issued', state: 'CARD_ISSUED', count: 340, pct: '6.5%' },
+      { order: '10', stage: 'Onboarding Completed', state: 'ONBOARDING_COMPLETED', count: 340, pct: '6.5%' },
+    ];
+
+    const federalETBNTB_entry = [
+      { segment: 'NTB', count: 4160, pct: '80.0%' },
+      { segment: 'ETB', count: 1040, pct: '20.0%' },
+    ];
+
+    const federalETBNTB_funnel = [
+      { segment: 'NTB', entry: 4160, ekyc: 3744, bre: 3560, limit: 1680, vkycStart: 1512, vkyc: 544, card: 272 },
+      { segment: 'ETB', entry: 1040, ekyc: 936, bre: 890, limit: 420, vkycStart: 378, vkyc: 136, card: 68 },
+    ];
+
+    const federalETBNTB_e2e = [
+      { segment: 'NTB', conv7d: '5.2%', conv30d: '6.5%' },
+      { segment: 'ETB', conv7d: '5.4%', conv30d: '6.5%' },
+    ];
+
+    const federalSource_entry = [
+      { source: 'Organic', count: 2080, pct: '40.0%' },
+      { source: 'Referral', count: 1664, pct: '32.0%' },
+      { source: 'Paid', count: 1040, pct: '20.0%' },
+      { source: 'Other', count: 416, pct: '8.0%' },
+    ];
+
+    const federalEkyc = {
+      success: 4680,
+      failed: 520,
+      reasons: [
+        { reason: 'OTP timeout', count: 208, pct: '40.0%' },
+        { reason: 'Name mismatch', count: 156, pct: '30.0%' },
+        { reason: 'DOB mismatch', count: 104, pct: '20.0%' },
+        { reason: 'Other', count: 52, pct: '10.0%' },
+      ],
+    };
+
+    const federalVerificationType = [
+      { type: 'VKYC', stateReached: 'VIDEO_KYC', stateSuccess: 'CIF_POLLING', reached: 1520, success: 548, conv: '36.1%' },
+      { type: 'Selfie', stateReached: 'SELFIE_CHECK', stateSuccess: 'CIF_POLLING_SELFIE_CHECK', reached: 370, success: 132, conv: '35.7%' },
+    ];
+
+    const federalL2_waterfall = [
+      { stage: 'Stage 2 Entry', count: 5200, pct: '100.0%' },
+      { stage: 'EKYC Success', count: 4680, pct: '90.0%' },
+      { stage: 'Limit Approved', count: 2100, pct: '40.4%' },
+      { stage: 'VKYC Success', count: 680, pct: '13.1%' },
+      { stage: 'Cards Issued', count: 340, pct: '6.5%' },
+    ];
+
+    // ============ BOB DATA ============
+    const bobL0a = [
+      { title: 'Stage 2 Entry', value: 3300, source: 'HANDOFF_COMPLETED' },
+      { title: 'EKYC Success', value: 2750, source: 'ADDITIONAL_PERSONAL_INFORMATION' },
+      { title: 'BRE Checks Run', value: 2750, source: 'ADDITIONAL_PERSONAL_INFORMATION_PENDING' },
+      { title: 'Limit Approvals', value: 1180, source: 'CREDIT_LIMIT_V2' },
+      { title: 'VKYC Started', value: 980, source: 'VIDEO_KYC' },
+      { title: 'VKYC Success', value: 330, source: 'CAF_ACCEPT' },
+      { title: 'Cards Issued', value: 200, source: 'ONBOARDING_COMPLETED' },
+    ];
+
+    const bobL0b = [
+      { title: 'EKYC Success Rate', value: '90.2%', formula: 'EKYC Success / Stage 2 Entry', type: 'instant' },
+      { title: 'Limit Approval Rate', value: '42.9%', formula: 'Limit / BRE Checks', type: 'instant' },
+      { title: 'VKYC Completion Rate', value: '33.7%', formula: 'VKYC Success / VKYC Started', type: 'cohort' },
+      { title: 'End-to-End', value: '6.1%', formula: 'Cards / Stage 2 Entry', type: 'cohort' },
+    ];
+
+    const bobFunnel = [
+      { order: '01', stage: 'Handoff Completed', state: 'HANDOFF_COMPLETED', count: 3300, pct: '100.0%' },
+      { order: '02', stage: 'PAN Validation', state: 'PAN_VALIDATION_PENDING', count: 3200, pct: '97.0%' },
+      { order: '03', stage: 'EKYC Reached', state: 'EKYC', count: 3050, pct: '92.4%' },
+      { order: '04', stage: 'EKYC Successful', state: 'ADDITIONAL_PERSONAL_INFORMATION', count: 2750, pct: '83.3%' },
+      { order: '05', stage: 'BRE Check', state: 'ADDITIONAL_PERSONAL_INFORMATION_PENDING', count: 2750, pct: '83.3%' },
+      { order: '06', stage: 'Credit Limit Approved', state: 'CREDIT_LIMIT_V2', count: 1180, pct: '35.8%' },
+      { order: '07', stage: 'Limit Accepted', state: 'LIMIT_OFFER_ACCEPT_PENDING', count: 1100, pct: '33.3%' },
+      { order: '08', stage: 'Emboss Name', state: 'EMBOSS_NAME', count: 1050, pct: '31.8%' },
+      { order: '09', stage: 'VKYC Reached', state: 'VIDEO_KYC', count: 980, pct: '29.7%' },
+      { order: '10', stage: 'VKYC Completed', state: 'CAF_ACCEPT', count: 330, pct: '10.0%' },
+      { order: '11', stage: 'Card Issuance Pending', state: 'CARD_ISSUANCE_PENDING', count: 220, pct: '6.7%' },
+      { order: '12', stage: 'Onboarding Completed', state: 'ONBOARDING_COMPLETED', count: 200, pct: '6.1%' },
+    ];
+
+    const bobETBNTB_entry = [
+      { segment: 'NTB', count: 2640, pct: '80.0%' },
+      { segment: 'ETB', count: 660, pct: '20.0%' },
+    ];
+
+    const bobETBNTB_funnel = [
+      { segment: 'NTB', entry: 2640, ekyc: 2200, limit: 944, vkyc: 264, card: 158 },
+      { segment: 'ETB', entry: 660, ekyc: 550, limit: 236, vkyc: 66, card: 42 },
+    ];
+
+    const bobETBNTB_e2e = [
+      { segment: 'NTB', conv7d: '4.8%', conv30d: '6.0%' },
+      { segment: 'ETB', conv7d: '5.1%', conv30d: '6.4%' },
+    ];
+
+    const bobSource_entry = [
+      { source: 'Organic', count: 1320, pct: '40.0%' },
+      { source: 'Referral', count: 1056, pct: '32.0%' },
+      { source: 'Paid', count: 660, pct: '20.0%' },
+      { source: 'Other', count: 264, pct: '8.0%' },
+    ];
+
+    const bobEkyc = {
+      success: 2750,
+      failed: 300,
+      reasons: [
+        { reason: 'OTP timeout', count: 120, pct: '40.0%' },
+        { reason: 'Aadhaar mismatch', count: 90, pct: '30.0%' },
+        { reason: 'Face match failed', count: 60, pct: '20.0%' },
+        { reason: 'Other', count: 30, pct: '10.0%' },
+      ],
+    };
+
+    const bobL2_waterfall = [
+      { stage: 'Stage 2 Entry', count: 3300, pct: '100.0%' },
+      { stage: 'EKYC Success', count: 2750, pct: '83.3%' },
+      { stage: 'Limit Approved', count: 1180, pct: '35.8%' },
+      { stage: 'VKYC Success', count: 330, pct: '10.0%' },
+      { stage: 'Cards Issued', count: 200, pct: '6.1%' },
+    ];
+
+    // ============ COMPONENTS ============
+    const MetricCard = ({ title, value, delta, trend, subtitle, highlight }) => (
+      <div className={`metric-card ${highlight ? 'highlight' : ''}`}>
+        <div className="metric-header">
+          <span className="metric-title">{title}</span>
+          <span className="metric-menu">⋮</span>
+        </div>
+        <div className="metric-value">{value}</div>
+        {delta && (
+          <div className={`metric-delta ${delta.startsWith('+') ? 'up' : 'down'}`}>
+            {delta.startsWith('+') ? '↑' : '↓'} {delta} vs last period
+          </div>
+        )}
+        {subtitle && <div className="metric-subtitle">{subtitle}</div>}
+        {trend && (
+          <div className="metric-sparkline">
+            {trend.map((v, i) => (
+              <div key={i} className="spark-bar" style={{ height: `${v}%` }} />
+            ))}
+          </div>
+        )}
+      </div>
+    );
+
+    const SimpleMetric = ({ title, value, subtitle, highlight }) => (
+      <div className={`metric-card ${highlight ? 'highlight' : ''}`}>
+        <div className="metric-title" style={{ marginBottom: 6 }}>{title}</div>
+        <div className="metric-value small">{typeof value === 'number' ? fmt(value) : value}</div>
+        {subtitle && <div className="metric-subtitle">{subtitle}</div>}
+      </div>
+    );
+
+    const BigNumber = ({ title, value, color = 'gray' }) => (
+      <div className="big-number">
+        <div className="big-number-title">{title}</div>
+        <div className={`big-number-value ${color}`}>{typeof value === 'number' ? fmt(value) : value}</div>
+      </div>
+    );
+
+    const DataTable = ({ title, columns, data, showBar, compact }) => (
+      <div className="table-card">
+        {title && <div className="table-card-title">{title}</div>}
+        <table className="data-table">
+          <thead>
+            <tr>
+              {columns.map((col, i) => (
+                <th key={i} className={i > 0 ? 'right' : ''}>{col}</th>
+              ))}
+              {showBar && <th className="bar-cell"></th>}
+            </tr>
+          </thead>
+          <tbody>
+            {data.map((row, i) => {
+              const values = Object.values(row);
+              const pctVal = values.find(v => typeof v === 'string' && v.includes('%'));
+              return (
+                <tr key={i}>
+                  {values.map((val, j) => (
+                    <td key={j} className={`${j > 0 ? 'right' : 'bold'} ${compact && j > 0 ? 'mono' : ''}`}>
+                      {typeof val === 'number' ? fmt(val) : val}
+                    </td>
+                  ))}
+                  {showBar && pctVal && (
+                    <td className="bar-cell">
+                      <div className="progress-bar">
+                        <div className="progress-bar-fill" style={{ width: pctVal }} />
+                      </div>
+                    </td>
+                  )}
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      </div>
+    );
+
+    const FunnelTable = ({ data, showState }) => (
+      <div className="table-card">
+        <table className="data-table">
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>Stage</th>
+              {showState && <th>State</th>}
+              <th className="right">Count</th>
+              <th className="right">% Baseline</th>
+              <th className="bar-cell"></th>
+            </tr>
+          </thead>
+          <tbody>
+            {data.map((row, i) => (
+              <tr key={i} className="funnel-row">
+                <td style={{ color: '#9ca3af', fontSize: 11 }}>{row.order || String(i + 1).padStart(2, '0')}</td>
+                <td className="bold">{row.stage}</td>
+                {showState && <td className="mono">{row.state}</td>}
+                <td className="right">{fmt(row.count)}</td>
+                <td className="right">{row.pct}</td>
+                <td className="bar-cell">
+                  <div className="progress-bar">
+                    <div className="progress-bar-fill" style={{ width: row.pct }} />
+                  </div>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    );
+
+    // ============ DASHBOARD TABS ============
+    const PlatformDashboard = ({ conversionWindow, bankFilter }) => (
+      <div>
+        {/* L0: Health Metrics */}
+        <div className="section">
+          <h2 className="section-header-l1">L0: Health Metrics</h2>
+
+          <h3 className="section-header-l3">L0a: Absolute Counts (7 metrics)</h3>
+          <div className="metrics-grid metrics-grid-7">
+            {platformL0a.map((m, i) => (
+              <MetricCard key={i} title={m.title} value={m.value} delta={m.delta} trend={m.trend} />
+            ))}
+          </div>
+
+          <h3 className="section-header-l3">L0b: Conversion Rates — instant only (3 metrics)</h3>
+          <div className="metrics-grid metrics-grid-3">
+            {platformL0b.map((m, i) => (
+              <MetricCard key={i} title={m.title} value={m.value} subtitle={m.subtitle} trend={m.trend} />
+            ))}
+          </div>
+
+          <h3 className="section-header-l3">L0c: Retry Metrics (4 metrics)</h3>
+          <div className="metrics-grid metrics-grid-4">
+            {platformL0c.map((m, i) => (
+              <SimpleMetric key={i} title={m.title} value={m.value} subtitle={m.subtitle} />
+            ))}
+          </div>
+        </div>
+
+        {/* L1: Metric Breakdowns */}
+        <div className="section">
+          <h2 className="section-header-l1">L1: Metric Breakdowns</h2>
+
+          <h3 className="section-header-l2">L1.1: User Signups Breakdown</h3>
+          <div className="grid-2">
+            <DataTable title="By Source" columns={['Source', 'Count', '% Share']} data={l1_1_signupsBySource} showBar />
+            <div className="table-card">
+              <div className="table-card-title">Trend by Source</div>
+              <div style={{ height: 120, background: '#f9fafb', borderRadius: 6, display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#d1d5db', fontSize: 12 }}>
+                [Line chart: Time × Count per source]
+              </div>
+            </div>
+          </div>
+
+          <h3 className="section-header-l2">L1.2: PAN Submission Breakdown</h3>
+          <DataTable title="By Source with Signup → PAN Rate" columns={['Source', 'PAN Count', 'Signup→PAN Rate']} data={l1_2_panBySource} />
+
+          <h3 className="section-header-l2">L1.3: Offer Shown Breakdown</h3>
+          <div className="grid-3">
+            <DataTable title="Eligible Bank Count" columns={['# Banks Eligible', 'Count', '% of PAN']} data={l1_3_eligibleBankCount} showBar />
+            <DataTable title="Eligibility by Bank" columns={['Bank', 'Users Eligible', '% of PAN']} data={l1_3_eligibilityByBank} />
+            <DataTable title="Rejection Reasons (0 eligible)" columns={['transition_reason', 'Count', '%']} data={l1_3_rejectionReasons} compact />
+          </div>
+
+          <h3 className="section-header-l2">L1.4: Stage 2 Started Breakdown</h3>
+          <div className="grid-3" style={{ marginBottom: 16 }}>
+            <DataTable title="By Bank Selected" columns={['Bank', 'Count', '% Share']} data={l1_4_byBankSelected} showBar />
+            <BigNumber title="Drop-off at Selection" value="5,700" color="red" />
+            <div className="table-card">
+              <div className="big-number-title">Drop-off calculation</div>
+              <div style={{ fontSize: 12, color: '#4b5563' }}>Offer Shown (14,200) − Stage 2 Started (8,500)</div>
+            </div>
+          </div>
+          <DataTable title="Offer Combination → Bank Selection Matrix" columns={['Offer Combination', 'Offer Shown', 'Chose Federal', 'Chose BOB', 'Drop-off']} data={l1_4_offerMatrix} />
+
+          <h3 className="section-header-l2">L1.5: Limit Approvals Breakdown</h3>
+          <div className="grid-2">
+            <DataTable title="By Bank" columns={['Bank', 'BRE Run', 'Approvals', 'Rejected', 'Step Conv']} data={l1_5_limitByBank} />
+            <div className="table-card">
+              <div className="big-number-title">Step Conversion (blended)</div>
+              <div className="big-number-value">45.6%</div>
+              <div className="metric-subtitle">Limit Approvals / BRE Checks Run</div>
+            </div>
+          </div>
+
+          <h3 className="section-header-l2">L1.6: VKYC Success Breakdown</h3>
+          <DataTable title="By Bank" columns={['Bank', 'VKYC Started', 'VKYC Success', 'Step Conv']} data={l1_6_vkycByBank} />
+          <div className="note">Note: Step conversion is cohort-based (not daily rate) since VKYC spans multiple days.</div>
+
+          <h3 className="section-header-l2">L1.7: Cards Issued Breakdown</h3>
+          <div className="grid-2">
+            <DataTable title="By Bank (Stage 2 → Card with conversion window)" columns={['Bank', 'Stage 2', 'Cards', 'Conv 7d', 'Conv 30d']} data={l1_7_cardsByBank} />
+            <DataTable title="By Source" columns={['Source', 'Cards', '% Share']} data={l1_7_cardsBySource} showBar />
+          </div>
+
+          <h3 className="section-header-l2">L1.8: CIBIL Score Distribution</h3>
+          <DataTable title="Score Buckets (PAN Submitted users)" columns={['Score Bucket', 'Count', '% Share']} data={l1_8_cibilDistribution} showBar />
+        </div>
+
+        {/* L2: Cohort-based Analysis */}
+        <div className="section">
+          <h2 className="section-header-l1">L2: Cohort-based Analysis</h2>
+          <div className="filter-badges">
+            <span className="filter-badge-label">Conversion window:</span>
+            <span className="badge badge-teal">{conversionWindow}</span>
+            <span style={{ color: '#d1d5db' }}>|</span>
+            <span className="filter-badge-label">Bank filter:</span>
+            <span className="badge badge-gray">{bankFilter}</span>
+          </div>
+
+          <h3 className="section-header-l2">L2.1: Waterfall Funnel (Cohort-based)</h3>
+          <FunnelTable data={l2_1_waterfall} />
+
+          <h3 className="section-header-l2">L2.2: Completion Rate by Source (Cohort-based)</h3>
+          <DataTable columns={['Source', 'Conv 7d', 'Conv 30d']} data={l2_2_completionBySource} />
+        </div>
+      </div>
+    );
+
+    const FederalDashboard = ({ conversionWindow }) => (
+      <div>
+        <div className="info-banner blue">
+          <div className="info-banner-title">Federal Bank Dashboard</div>
+          <div className="info-banner-text">Owner: Bank PM | Baseline: FIRST_EKYC (first post-handover screen)</div>
+        </div>
+
+        {/* L0 */}
+        <div className="section">
+          <h2 className="section-header-l1">L0: Health Metrics (Federal)</h2>
+
+          <h3 className="section-header-l3">L0a: Absolute Counts (7 metrics)</h3>
+          <div className="metrics-grid metrics-grid-7">
+            {federalL0a.map((m, i) => (
+              <SimpleMetric key={i} title={m.title} value={m.value} subtitle={m.source} />
+            ))}
+          </div>
+
+          <h3 className="section-header-l3">L0b: Conversion Rates (4 metrics)</h3>
+          <div className="metrics-grid metrics-grid-4">
+            {federalL0b.map((m, i) => (
+              <SimpleMetric key={i} title={m.title} value={m.value} subtitle={`${m.formula} (${m.type})`} highlight={m.type === 'cohort'} />
+            ))}
+          </div>
+        </div>
+
+        {/* L1 */}
+        <div className="section">
+          <h2 className="section-header-l1">L1: Metric Breakdowns</h2>
+
+          <h3 className="section-header-l2">L1.1: Stage Funnel (Federal-specific)</h3>
+          <FunnelTable data={federalFunnel} showState />
+
+          <h3 className="section-header-l2">L1.2: ETB/NTB Breakdown</h3>
+          <div className="grid-3">
+            <DataTable title="At Entry" columns={['Segment', 'Count', '% Share']} data={federalETBNTB_entry} showBar />
+            <DataTable title="Full Funnel" columns={['Segment', 'Entry', 'EKYC', 'BRE', 'Limit', 'VKYC Start', 'VKYC', 'Card']} data={federalETBNTB_funnel} compact />
+            <DataTable title="End-to-End Conversion (cohort)" columns={['Segment', 'Conv 7d', 'Conv 30d']} data={federalETBNTB_e2e} />
+          </div>
+
+          <h3 className="section-header-l2">L1.3: Source Breakdown</h3>
+          <DataTable title="At Entry" columns={['Source', 'Count', '% Share']} data={federalSource_entry} showBar />
+
+          <h3 className="section-header-l2">L1.4: EKYC Breakdown</h3>
+          <div className="grid-3">
+            <BigNumber title="EKYC Success" value={federalEkyc.success} color="teal" />
+            <BigNumber title="EKYC Failed" value={federalEkyc.failed} color="red" />
+            <DataTable title="Failure Reasons (transition_reason)" columns={['Reason', 'Count', '%']} data={federalEkyc.reasons} compact />
+          </div>
+
+          <h3 className="section-header-l2">L1.5: BRE Rejection Breakdown</h3>
+          <BigNumber title="Total BRE Rejected" value={2350} color="red" />
+
+          <h3 className="section-header-l2">L1.6: VKYC Breakdown</h3>
+          <div className="metrics-grid metrics-grid-3">
+            <SimpleMetric title="VKYC Started" value={1890} />
+            <SimpleMetric title="VKYC Success" value={680} />
+            <SimpleMetric title="Step Conversion (cohort)" value="36.0%" highlight />
+          </div>
+
+          <h3 className="section-header-l2">L1.7: Verification Type Breakdown (Federal-specific)</h3>
+          <DataTable columns={['Type', 'State Reached', 'State Success', 'Reached', 'Success', 'Conv %']} data={federalVerificationType} />
+        </div>
+
+        {/* L2 */}
+        <div className="section">
+          <h2 className="section-header-l1">L2: Cohort-based Analysis</h2>
+          <div className="filter-badges">
+            <span className="filter-badge-label">Conversion window:</span>
+            <span className="badge badge-teal">{conversionWindow}</span>
+          </div>
+
+          <h3 className="section-header-l2">L2.1: Waterfall Funnel (Cohort-based)</h3>
+          <FunnelTable data={federalL2_waterfall} />
+
+          <h3 className="section-header-l2">L2.2: Completion Rate by ETB/NTB (Cohort-based)</h3>
+          <DataTable columns={['Segment', 'Conv 7d', 'Conv 30d']} data={federalETBNTB_e2e} />
+        </div>
+      </div>
+    );
+
+    const BOBDashboard = ({ conversionWindow }) => (
+      <div>
+        <div className="info-banner orange">
+          <div className="info-banner-title">Bank of Baroda (BOB) Dashboard</div>
+          <div className="info-banner-text">Owner: Bank PM | Baseline: HANDOFF_COMPLETED</div>
+        </div>
+
+        {/* L0 */}
+        <div className="section">
+          <h2 className="section-header-l1">L0: Health Metrics (BOB)</h2>
+
+          <h3 className="section-header-l3">L0a: Absolute Counts (7 metrics)</h3>
+          <div className="metrics-grid metrics-grid-7">
+            {bobL0a.map((m, i) => (
+              <SimpleMetric key={i} title={m.title} value={m.value} subtitle={m.source} />
+            ))}
+          </div>
+
+          <h3 className="section-header-l3">L0b: Conversion Rates (4 metrics)</h3>
+          <div className="metrics-grid metrics-grid-4">
+            {bobL0b.map((m, i) => (
+              <SimpleMetric key={i} title={m.title} value={m.value} subtitle={`${m.formula} (${m.type})`} highlight={m.type === 'cohort'} />
+            ))}
+          </div>
+        </div>
+
+        {/* L1 */}
+        <div className="section">
+          <h2 className="section-header-l1">L1: Metric Breakdowns</h2>
+
+          <h3 className="section-header-l2">L1.1: Stage Funnel (BOB-specific)</h3>
+          <FunnelTable data={bobFunnel} showState />
+          <div className="note">[Analytics to confirm] Exact stage sequence from vendor_user_onboarding_journey schema.</div>
+
+          <h3 className="section-header-l2">L1.2: ETB/NTB Breakdown</h3>
+          <div className="grid-3">
+            <DataTable title="At Entry" columns={['Segment', 'Count', '% Share']} data={bobETBNTB_entry} showBar />
+            <DataTable title="Full Funnel" columns={['Segment', 'Entry', 'EKYC', 'Limit', 'VKYC', 'Card']} data={bobETBNTB_funnel} compact />
+            <DataTable title="End-to-End Conversion (cohort)" columns={['Segment', 'Conv 7d', 'Conv 30d']} data={bobETBNTB_e2e} />
+          </div>
+          <div className="note-box">
+            <strong>ETB/NTB Source:</strong> rds_lead.leadgendb.workflow_docs.document_details → vendorEligibilityMap.BOB_CARD.evaluationLog → ruleId: BANK_DEDUPE_CHECK → approvalDescription.result
+          </div>
+
+          <h3 className="section-header-l2">L1.3: Source Breakdown</h3>
+          <DataTable title="At Entry" columns={['Source', 'Count', '% Share']} data={bobSource_entry} showBar />
+
+          <h3 className="section-header-l2">L1.4: EKYC Breakdown</h3>
+          <div className="grid-3">
+            <BigNumber title="EKYC Success" value={bobEkyc.success} color="teal" />
+            <BigNumber title="EKYC Failed" value={bobEkyc.failed} color="red" />
+            <DataTable title="Failure Reasons (transition_reason)" columns={['Reason', 'Count', '%']} data={bobEkyc.reasons} compact />
+          </div>
+
+          <h3 className="section-header-l2">L1.5: BRE Rejection Breakdown</h3>
+          <BigNumber title="Total BRE Rejected" value={1570} color="red" />
+
+          <h3 className="section-header-l2">L1.6: VKYC Breakdown</h3>
+          <div className="metrics-grid metrics-grid-3">
+            <SimpleMetric title="VKYC Started" value={980} />
+            <SimpleMetric title="VKYC Success" value={330} />
+            <SimpleMetric title="Step Conversion (cohort)" value="33.7%" highlight />
+          </div>
+        </div>
+
+        {/* L2 */}
+        <div className="section">
+          <h2 className="section-header-l1">L2: Cohort-based Analysis</h2>
+          <div className="filter-badges">
+            <span className="filter-badge-label">Conversion window:</span>
+            <span className="badge badge-teal">{conversionWindow}</span>
+          </div>
+
+          <h3 className="section-header-l2">L2.1: Waterfall Funnel (Cohort-based)</h3>
+          <FunnelTable data={bobL2_waterfall} />
+
+          <h3 className="section-header-l2">L2.2: Completion Rate by ETB/NTB (Cohort-based)</h3>
+          <DataTable columns={['Segment', 'Conv 7d', 'Conv 30d']} data={bobETBNTB_e2e} />
+        </div>
+      </div>
+    );
+
+    // ============ MAIN APP ============
+    const App = () => {
+      const [activeTab, setActiveTab] = useState('platform');
+      const [dateRange, setDateRange] = useState('Last month');
+      const [bankFilter, setBankFilter] = useState('All');
+      const [conversionWindow, setConversionWindow] = useState('7 days');
+      const [timeGranularity, setTimeGranularity] = useState('weekly');
+
+      const tabs = [
+        { id: 'platform', label: 'Platform Dashboard' },
+        { id: 'federal', label: 'Federal Bank' },
+        { id: 'bob', label: 'BOB Bank' },
+      ];
+
+      return (
+        <div className="app">
+          {/* Sidebar */}
+          <div className="sidebar">
+            <div className="sidebar-header">
+              <span className="sidebar-title">Filters</span>
+              <span style={{ color: '#9ca3af' }}>›</span>
+            </div>
+            <div className="add-filter-btn">+ ADD/EDIT FILTERS</div>
+
+            <div className="filter-group">
+              <label className="filter-label">Date range<span className="req">*</span></label>
+              <select className="filter-select" value={dateRange} onChange={e => setDateRange(e.target.value)}>
+                <option>Last week</option>
+                <option>Last month</option>
+                <option>Last quarter</option>
+              </select>
+            </div>
+
+            <div className="filter-group">
+              <label className="filter-label">Bank filter</label>
+              <select className="filter-select" value={bankFilter} onChange={e => setBankFilter(e.target.value)}>
+                <option>All</option>
+                <option>Federal</option>
+                <option>BOB</option>
+              </select>
+            </div>
+
+            <div className="filter-group">
+              <label className="filter-label">Conversion window</label>
+              <select className="filter-select" value={conversionWindow} onChange={e => setConversionWindow(e.target.value)}>
+                <option>7 days</option>
+                <option>30 days</option>
+              </select>
+            </div>
+
+            <div className="filter-group">
+              <label className="filter-label">Time granularity</label>
+              <select className="filter-select" value={timeGranularity} onChange={e => setTimeGranularity(e.target.value)}>
+                <option value="daily">Daily</option>
+                <option value="weekly">Weekly</option>
+                <option value="monthly">Monthly</option>
+              </select>
+            </div>
+
+            <div className="quick-filters">
+              <div className="quick-filters-label">Quick filters</div>
+              <div className="quick-btns">
+                <button className="quick-btn">Today</button>
+                <button className="quick-btn">7d</button>
+                <button className="quick-btn active">30d</button>
+                <button className="quick-btn">90d</button>
+              </div>
+            </div>
+
+            <button className="apply-btn">APPLY FILTERS</button>
+          </div>
+
+          {/* Main */}
+          <div className="main">
+            <div className="header">
+              <div style={{ background: '#fef3c7', borderBottom: '1px solid #fcd34d', padding: '10px 24px', marginBottom: 0, fontSize: 12, color: '#92400e', textAlign: 'center' }}>
+                <strong>⚠️ Sample Data Only</strong> — All numbers shown are illustrative and not actual production data.
+              </div>
+              <div className="header-top" style={{ marginTop: 16 }}>
+                <div className="header-title">
+                  <h1>Multi-Bank Onboarding Dashboard</h1>
+                  <span className="star">★</span>
+                  <span className="badge badge-teal">Wireframe Preview</span>
+                </div>
+                <div className="header-actions">
+                  <button className="header-btn">Export</button>
+                  <button className="header-btn primary">Share</button>
+                </div>
+              </div>
+              <div className="tabs">
+                {tabs.map(tab => (
+                  <button
+                    key={tab.id}
+                    className={`tab ${activeTab === tab.id ? 'active' : ''}`}
+                    onClick={() => setActiveTab(tab.id)}
+                  >
+                    {tab.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <div className="content">
+              {activeTab === 'platform' && <PlatformDashboard conversionWindow={conversionWindow} bankFilter={bankFilter} />}
+              {activeTab === 'federal' && <FederalDashboard conversionWindow={conversionWindow} />}
+              {activeTab === 'bob' && <BOBDashboard conversionWindow={conversionWindow} />}
+            </div>
+
+            <div className="footer">
+              Multi-Bank Onboarding Dashboard • Wireframe Preview • PRD: SRIS v2
+            </div>
+          </div>
+        </div>
+      );
+    };
+
+    const root = ReactDOM.createRoot(document.getElementById('root'));
+    root.render(<App />);
+  </script>
+</body>
+</html>
